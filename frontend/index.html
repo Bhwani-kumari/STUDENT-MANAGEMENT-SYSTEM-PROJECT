@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Student Result Submission</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 40px; }
+    h2 { color: #2c3e50; }
+    label { display: inline-block; width: 100px; margin-bottom: 6px; }
+    input { margin-bottom: 10px; }
+    table { border-collapse: collapse; margin-top: 20px; width: 100%; }
+    th, td { border: 1px solid #ccc; padding: 6px 12px; text-align: center; }
+    th { background-color: #f4f4f4; }
+  </style>
+</head>
+<body>
+  <h2>📘 Student Result Submission</h2>
+
+  <form id="resultForm">
+    <label>Name:</label>
+    <input type="text" id="name" required autocomplete="off"><br>
+    <label>Roll No:</label>
+    <input type="text" id="roll" required autocomplete="off"><br>
+    <label>Class:</label>
+    <input type="text" id="class" required autocomplete="off"><br>
+    <label>Subject:</label>
+    <input type="text" id="subject" required autocomplete="off"><br>
+    <label>Marks:</label>
+    <input type="number" id="marks" required autocomplete="off"><br>
+    <button type="submit">Submit</button>
+  </form>
+
+  <table id="resultsTable">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Roll No</th>
+        <th>Name</th>
+        <th>Class</th>
+        <th>Subject</th>
+        <th>Marks</th>
+        <th>Status</th>
+        <th>Grade</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <script>
+    function getGrade(marks) {
+      if (marks >= 90) return 'A+';
+      if (marks >= 80) return 'A';
+      if (marks >= 70) return 'B+';
+      if (marks >= 60) return 'B';
+      if (marks >= 50) return 'C';
+      return 'D';
+    }
+
+    async function loadResults(){
+      const res = await fetch("http://127.0.0.1:5000/results");
+      const results = await res.json();
+      const tbody = document.querySelector("#resultsTable tbody");
+      tbody.innerHTML = "";
+      results.forEach(r=>{
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${r.id}</td><td>${r.roll || ''}</td><td>${r.name}</td><td>${r.class}</td><td>${r.subject}</td><td>${r.marks}</td><td>${r.status}</td><td>${getGrade(r.marks)}</td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById("resultForm").addEventListener("submit", async function(e){
+      e.preventDefault();
+      const name = document.getElementById("name").value;
+      const roll = document.getElementById("roll").value;
+      const cls = document.getElementById("class").value;
+      const subject = document.getElementById("subject").value;
+      const marks = parseFloat(document.getElementById("marks").value);
+
+      try {
+        await fetch("http://127.0.0.1:5000/results", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, class: cls, roll, subject, marks })
+        });
+      } catch(err){
+        console.log("Backend not running:", err);
+        return;
+      }
+
+      // Clear form
+      document.getElementById("resultForm").reset();
+      loadResults();
+    });
+
+    // Load table on page load
+    loadResults();
+  </script>
+</body>
+</html>
